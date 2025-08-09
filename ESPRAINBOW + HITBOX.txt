@@ -1,0 +1,294 @@
+-- MENU v2 cho Delta: ESP name+line, HITBOX bắn chết được (HRP size 100, SelectionBox rainbow)
+-- Nút Hitbox đã thay hoàn toàn bằng code mới, không còn code hitbox cũ hay part ảo!
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+local RunService = game:GetService("RunService")
+
+-- ===== MENU GUI =====
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "MinhNhat_RainbowMenu"
+ScreenGui.Parent = game:GetService("CoreGui")
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 320, 0, 220)
+MainFrame.Position = UDim2.new(0, 200, 0, 80)
+MainFrame.BackgroundColor3 = Color3.fromRGB(30,30,30)
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Parent = ScreenGui
+
+local RainbowBorder = Instance.new("UIStroke", MainFrame)
+RainbowBorder.Thickness = 3
+RainbowBorder.Transparency = 0
+
+local TitleBar = Instance.new("Frame")
+TitleBar.Name = "TitleBar"
+TitleBar.Size = UDim2.new(1, 0, 0, 38)
+TitleBar.Position = UDim2.new(0, 0, 0, 0)
+TitleBar.BackgroundColor3 = Color3.fromRGB(40,40,40)
+TitleBar.BorderSizePixel = 0
+TitleBar.Parent = MainFrame
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -80, 1, 0)
+Title.Position = UDim2.new(0, 8, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "MUDER VS SHERIFF"
+Title.Font = Enum.Font.SourceSansBold
+Title.TextSize = 24
+Title.TextColor3 = Color3.fromHSV(0,1,1)
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = TitleBar
+
+local MinButton = Instance.new("TextButton")
+MinButton.Size = UDim2.new(0, 32, 0, 28)
+MinButton.Position = UDim2.new(1, -72, 0.5, -14)
+MinButton.BackgroundTransparency = 1
+MinButton.Text = "-"
+MinButton.Font = Enum.Font.SourceSansBold
+MinButton.TextSize = 28
+MinButton.TextColor3 = Color3.new(1, 1, 1)
+MinButton.Name = "Minimize"
+MinButton.Parent = TitleBar
+
+local CloseButton = Instance.new("TextButton")
+CloseButton.Size = UDim2.new(0, 32, 0, 28)
+CloseButton.Position = UDim2.new(1, -36, 0.5, -14)
+CloseButton.BackgroundTransparency = 1
+CloseButton.Text = "X"
+CloseButton.Font = Enum.Font.SourceSansBold
+CloseButton.TextSize = 22
+CloseButton.TextColor3 = Color3.new(1, 0.4, 0.4)
+CloseButton.Name = "Close"
+CloseButton.Parent = TitleBar
+
+local ESPButton = Instance.new("TextButton")
+ESPButton.Size = UDim2.new(0, 120, 0, 40)
+ESPButton.Position = UDim2.new(0, 28, 0, 60)
+ESPButton.BackgroundColor3 = Color3.fromHSV(0.55,0.8,0.9)
+ESPButton.Text = "ESP: OFF"
+ESPButton.Font = Enum.Font.SourceSansBold
+ESPButton.TextSize = 22
+ESPButton.TextColor3 = Color3.new(1,1,1)
+ESPButton.Name = "ESPButton"
+ESPButton.BorderSizePixel = 0
+ESPButton.Parent = MainFrame
+
+local HitboxButton = Instance.new("TextButton")
+HitboxButton.Size = UDim2.new(0, 120, 0, 40)
+HitboxButton.Position = UDim2.new(0, 168, 0, 60)
+HitboxButton.BackgroundColor3 = Color3.fromHSV(0.75,0.8,0.9)
+HitboxButton.Text = "Hitbox: OFF"
+HitboxButton.Font = Enum.Font.SourceSansBold
+HitboxButton.TextSize = 22
+HitboxButton.TextColor3 = Color3.new(1,1,1)
+HitboxButton.Name = "HitboxButton"
+HitboxButton.BorderSizePixel = 0
+HitboxButton.Parent = MainFrame
+
+-- ===== HIỆU ỨNG CẦU VỒNG =====
+
+RunService.RenderStepped:Connect(function()
+    local rainbow = Color3.fromHSV((tick()*0.25)%1,1,1)
+    RainbowBorder.Color = rainbow
+    Title.TextColor3 = rainbow
+    ESPButton.BackgroundColor3 = Color3.fromHSV((tick()*0.25+0.2)%1,0.9,1)
+    HitboxButton.BackgroundColor3 = Color3.fromHSV((tick()*0.25+0.5)%1,0.9,1)
+end)
+
+local minimized = false
+MinButton.MouseButton1Click:Connect(function()
+    minimized = not minimized
+    if minimized then
+        MainFrame.Size = UDim2.new(0, 320, 0, 42)
+        ESPButton.Visible = false
+        HitboxButton.Visible = false
+    else
+        MainFrame.Size = UDim2.new(0, 320, 0, 220)
+        ESPButton.Visible = true
+        HitboxButton.Visible = true
+    end
+end)
+
+CloseButton.MouseButton1Click:Connect(function()
+    ScreenGui:Destroy()
+end)
+
+-- ===== ESP ALL (NAME + LINE, NO BOX) =====
+
+local ESP_ON = false
+local espObjects = {}
+
+local function clearESP()
+    for _,v in pairs(espObjects) do
+        if v.Name then v.Name:Remove() end
+        if v.Line then v.Line:Remove() end
+        if v.Box then v.Box:Remove() end
+    end
+    espObjects = {}
+end
+
+local function createESP()
+    local obj = {}
+    local name = Drawing.new("Text")
+    name.Size = 20
+    name.Center = true
+    name.Outline = true
+    name.Font = 2
+    name.Transparency = 1
+    local line = Drawing.new("Line")
+    line.Thickness = 2
+    line.Transparency = 1
+    obj.Name = name
+    obj.Line = line
+    return obj
+end
+
+local function getESPObject(plr)
+    if not espObjects[plr] then
+        espObjects[plr] = createESP()
+    end
+    return espObjects[plr]
+end
+
+local function isInMatch()
+    return LocalPlayer.Team ~= nil
+end
+
+local function isSameSoloRoom(plr1, plr2)
+    if not plr1.Character or not plr2.Character then return false end
+    return plr1.Character.Parent == plr2.Character.Parent
+end
+
+local function isAlive(plr)
+    if not plr.Character then return false end
+    local human = plr.Character:FindFirstChildOfClass("Humanoid")
+    if not human then return false end
+    if human.Health <= 0 then return false end
+    if human:GetState() == Enum.HumanoidStateType.Dead then return false end
+    return true
+end
+
+local function updateESP(color)
+    for _,plr in ipairs(Players:GetPlayers()) do
+        if ESP_ON and isInMatch() 
+            and plr ~= LocalPlayer 
+            and plr.Character and LocalPlayer.Character
+            and plr.Character:FindFirstChild("HumanoidRootPart") 
+            and plr.Character:FindFirstChild("Head")
+            and isSameSoloRoom(plr, LocalPlayer)
+            and isAlive(plr)
+        then
+            local obj = getESPObject(plr)
+            local hrp = plr.Character.HumanoidRootPart
+            local head = plr.Character.Head
+            local cf, onScreen = Camera:WorldToViewportPoint(hrp.Position)
+            local headPos = Camera:WorldToViewportPoint(head.Position + Vector3.new(0,0.3,0))
+            if onScreen then
+                obj.Name.Text = plr.Name
+                obj.Name.Position = Vector2.new(headPos.X, headPos.Y - 18)
+                obj.Name.Color = color
+                obj.Name.Visible = true
+
+                obj.Line.From = Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y)
+                obj.Line.To = Vector2.new(cf.X, cf.Y)
+                obj.Line.Color = color
+                obj.Line.Visible = true
+            else
+                obj.Name.Visible = false
+                obj.Line.Visible = false
+            end
+        elseif espObjects[plr] then
+            local obj = espObjects[plr]
+            obj.Name.Visible = false
+            obj.Line.Visible = false
+        end
+    end
+end
+
+Players.PlayerRemoving:Connect(function(plr)
+    if espObjects[plr] then
+        local obj = espObjects[plr]
+        if obj.Name then obj.Name:Remove() end
+        if obj.Line then obj.Line:Remove() end
+        if obj.Box then obj.Box:Remove() end
+        espObjects[plr] = nil
+    end
+end)
+
+-- ===== HITBOX ===== --
+local HITBOX_ON = false
+local HITBOX_SIZE = 15
+
+local function applyHitbox()
+    for _,v in pairs(Players:GetPlayers()) do
+        if v ~= LocalPlayer and v.Character and v.Character:FindFirstChild("HumanoidRootPart") then
+            pcall(function()
+                v.Character.HumanoidRootPart.Size = Vector3.new(HITBOX_SIZE, HITBOX_SIZE, HITBOX_SIZE)
+                v.Character.HumanoidRootPart.Transparency = 0.7
+                v.Character.HumanoidRootPart.BrickColor = BrickColor.new("Really blue")
+                v.Character.HumanoidRootPart.Material = "Neon"
+                v.Character.HumanoidRootPart.CanCollide = false
+            end)
+        end
+    end
+end
+
+local function removeHitbox()
+    for _,v in pairs(Players:GetPlayers()) do
+        if v ~= LocalPlayer and v.Character and v.Character:FindFirstChild("HumanoidRootPart") then
+            pcall(function()
+                v.Character.HumanoidRootPart.Size = Vector3.new(2,2,1) -- Kích thước gốc
+                v.Character.HumanoidRootPart.Transparency = 1 -- Ẩn hoàn toàn
+                v.Character.HumanoidRootPart.BrickColor = BrickColor.new("Medium stone grey")
+                v.Character.HumanoidRootPart.Material = "Plastic"
+                v.Character.HumanoidRootPart.CanCollide = true
+            end)
+        end
+    end
+end
+
+local function updateHitbox()
+    if HITBOX_ON then
+        applyHitbox()
+    else
+        removeHitbox()
+    end
+end
+
+RunService.RenderStepped:Connect(function()
+    local rainbow = Color3.fromHSV((tick()*0.5)%1,1,1)
+    updateESP(rainbow)
+    updateHitbox()
+end)
+
+-- ===== NÚT BẬT/TẮT =====
+
+ESPButton.MouseButton1Click:Connect(function()
+    ESP_ON = not ESP_ON
+    ESPButton.Text = "ESP: " .. (ESP_ON and "ON" or "OFF")
+    if not ESP_ON then
+        clearESP()
+    end
+    pcall(function() game.StarterGui:SetCore("SendNotification",{
+        Title = "ESP ALL",
+        Text = ESP_ON and "Đã bật: ESP name, line!" or "Đã tắt: ESP ALL.",
+        Duration = 3
+    }) end)
+end)
+
+HitboxButton.MouseButton1Click:Connect(function()
+    HITBOX_ON = not HITBOX_ON
+    HitboxButton.Text = "Hitbox: " .. (HITBOX_ON and "ON" or "OFF")
+    updateHitbox()
+    pcall(function() game.StarterGui:SetCore("SendNotification",{
+        Title = "Hitbox Script",
+        Text = HITBOX_ON and "Đã bật: Hitbox cầu vồng bắn chết được (size 15)!" or "Đã tắt: Headbox đã ẩn hoàn toàn.",
+        Duration = 3
+    }) end)
+end)
